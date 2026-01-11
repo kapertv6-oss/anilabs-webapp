@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniLabs</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+:root{
+  --bg:#070b18;
+  --bg2:#0c1330;
+  --glass:rgba(255,255,255,.08);
+  --border:rgba(255,255,255,.15);
+  --accent:#6ee7ff;
+  --accent2:#a78bfa;
+  --text:#fff;
+  --muted:#aab0d6;
+}
+*{box-sizing:border-box;font-family:system-ui}
+body{
+  margin:0;
+  background:radial-gradient(circle at top,var(--bg2),var(--bg));
+  color:var(--text);
+}
+
+.screen{display:none}
+.screen.active{display:block}
+
+.header{
+  padding:18px;
+  font-size:22px;
+  font-weight:700;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+.back{padding:12px;color:var(--accent)}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  padding:16px;
+}
+
+.card{
+  background:var(--glass);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:16px;
+}
+
+.card-title{font-weight:600}
+.card-sub{font-size:13px;color:var(--muted)}
+
+.chat{padding:16px;padding-bottom:160px}
+
+.msg{
+  max-width:80%;
+  margin-bottom:10px;
+  padding:10px 14px;
+  border-radius:16px;
+  font-size:14px;
+}
+.user{
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  color:#000;
+  margin-left:auto;
+}
+.bot{
+  background:var(--glass);
+  border:1px solid var(--border);
+}
+
+.input-box{
+  position:fixed;
+  bottom:64px;
+  left:0;right:0;
+  padding:12px;
+  display:flex;
+  gap:10px;
+  background:#0a0e28;
+}
+.input-box input{
+  flex:1;
+  padding:12px;
+  border-radius:14px;
+  border:none;
+}
+.input-box button{
+  padding:12px 18px;
+  border-radius:14px;
+  border:none;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+}
+
+.nav{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  height:64px;
+  background:#0a0e28;
+  display:flex;
+  justify-content:space-around;
+  align-items:center;
+}
+.nav-btn{color:var(--muted)}
+
+.avatar{
+  width:48px;height:48px;
+  border-radius:50%;
+  background-size:cover;
+  margin-bottom:8px;
+}
+
+/* ===== MODAL ===== */
+.modal{
+  position:fixed;
+  inset:0;
+  z-index:999;
+}
+.modal-bg{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.65);
+  backdrop-filter:blur(6px);
+}
+.modal-card{
+  position:relative;
+  width:90%;
+  max-width:360px;
+  margin:22vh auto;
+  background:#0b0f1f;
+  border-radius:24px;
+  padding:26px 22px;
+  text-align:center;
+  border:1px solid rgba(255,255,255,.12);
+}
+.modal-close{
+  position:absolute;
+  right:16px;
+  top:16px;
+  font-size:18px;
+  color:#aaa;
+  cursor:pointer;
+}
+.modal-icon{font-size:48px;margin-bottom:14px}
+.modal-title{font-size:18px;font-weight:600;margin-bottom:8px}
+.modal-text{font-size:13px;color:#aab0d6;margin-bottom:18px}
+.modal-btn{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:16px;
+  font-size:15px;
+  font-weight:600;
+  background:linear-gradient(90deg,#6ee7ff,#a78bfa);
+}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+
+<!-- ===== TOKEN MODAL ===== -->
+<div id="tokenModal" class="modal hidden">
+  <div class="modal-bg" onclick="closeTokenModal()"></div>
+  <div class="modal-card">
+    <div class="modal-close" onclick="closeTokenModal()">✕</div>
+    <div class="modal-icon">💸</div>
+    <div class="modal-title">Требуется 1 токен</div>
+    <div class="modal-text">
+      Пополните баланс или получите токены за выполнение заданий
+    </div>
+    <button class="modal-btn" onclick="goToShop()">Перейти к покупке</button>
+  </div>
+</div>
+
+<!-- ===== HOME ===== -->
+<div class="screen active" id="home">
+  <div class="header">AniLabs</div>
+  <div class="grid">
+    <div class="card" onclick="openScreen('profile')">
+      <div class="card-title">👤 Профиль</div>
+    </div>
+    <div class="card" onclick="openScreen('characters')">
+      <div class="card-title">🧍 Персонажи</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PROFILE ===== -->
+<div class="screen" id="profile">
+  <div class="back" onclick="openScreen('home')">← Назад</div>
+  <div class="header">Профиль</div>
+  <div class="grid">
+    <div class="card">
+      <div class="card-title">🔮 Токены</div>
+      <div class="card-sub" id="tokens">0</div>
+    </div>
+    <div class="card">
+      <div class="card-title">📊 Сообщения</div>
+      <div class="card-sub" id="statsText">—</div>
+    </div>
+    <div class="card" onclick="buyTokens(5)">
+      <div class="card-title">💎 Купить 5 токенов</div>
+      <div class="card-sub">Тест</div>
+    </div>
+    <div class="card" onclick="buyTokens(20)">
+      <div class="card-title">💎 Купить 20 токенов</div>
+      <div class="card-sub">Тест</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CHARACTERS ===== -->
+<div class="screen" id="characters">
+  <div class="back" onclick="openScreen('home')">← Назад</div>
+  <div class="header">Персонажи</div>
+  <div class="grid" id="characterList"></div>
+</div>
+
+<!-- ===== CHAT ===== -->
+<div class="screen" id="chat">
+  <div class="back" onclick="openScreen('characters')">← Назад</div>
+  <div class="header" id="chatName"></div>
+  <div class="chat" id="chatMessages"></div>
+  <div class="input-box">
+    <input id="chatInput" placeholder="Сообщение..." />
+    <button onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="nav-btn" onclick="openScreen('home')">🏠</div>
+  <div class="nav-btn" onclick="openScreen('characters')">🧍</div>
+  <div class="nav-btn" onclick="openScreen('profile')">👤</div>
+</div>
+
+<script>
+/* ===== CHARACTERS ===== */
+const characters = [
+  { name:'Риас Гремори', avatar:'https://i.imgur.com/6Z8FJ9M.png', style:'ласковая' },
+  { name:'Йор Форджер', avatar:'https://i.imgur.com/8zQ7Z8L.png', style:'спокойная' }
+];
+
+let current = null;
+
+/* ===== TOKENS + DAILY ===== */
+let tokens = Number(localStorage.getItem('tokens'));
+if (isNaN(tokens)) tokens = 5;
+
+const DAY = 86400000;
+const lastDaily = Number(localStorage.getItem('lastDaily')) || 0;
+if (Date.now() - lastDaily > DAY){
+  tokens += 5;
+  localStorage.setItem('lastDaily', Date.now());
+}
+localStorage.setItem('tokens', tokens);
+
+/* ===== STATS ===== */
+let stats = JSON.parse(localStorage.getItem('stats')) || {sent:0,received:0};
+
+/* ===== LOCAL REPLIES ===== */
+function localReply(character, text){
+  const t = text.toLowerCase();
+  const greetings = ['привет','приветик','hello','hi','здравствуй'];
+  const how = ['как дела','как ты','что делаешь','как поживаешь'];
+
+  if(greetings.some(w => t.includes(w))){
+    if(character === 'Риас Гремори')
+      return 'Привет 💖 Я рада тебя видеть. Как настроение?';
+    if(character === 'Йор Форджер')
+      return 'Здравствуйте… рада вас видеть. Как вы себя чувствуете?';
+    return 'Привет!';
+  }
+
+  if(how.some(w => t.includes(w))){
+    if(character === 'Риас Гремори')
+      return 'У меня всё хорошо 💕 А у тебя как дела?';
+    if(character === 'Йор Форджер')
+      return 'У меня всё в порядке… спасибо, что спросили.';
+    return 'Всё хорошо, спасибо!';
+  }
+
+  return null;
+}
+
+/* ===== UI ===== */
+function openScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  updateProfile();
+}
+
+function renderCharacters(){
+  characterList.innerHTML='';
+  characters.forEach(c=>{
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML=`
+      <div class="avatar" style="background-image:url(${c.avatar})"></div>
+      <div class="card-title">${c.name}</div>
+      <div class="card-sub">${c.style}</div>
+    `;
+    d.onclick=()=>openChat(c);
+    characterList.appendChild(d);
+  });
+}
+
+/* ===== CHAT ===== */
+function openChat(c){
+  current=c;
+  chatName.textContent=c.name;
+  chatMessages.innerHTML='';
+  (JSON.parse(localStorage.getItem('chat_'+c.name))||[])
+    .forEach(m=>addMessage(m.text,m.type,false));
+  openScreen('chat');
+}
+
+function addMessage(text,type,scroll=true){
+  const d=document.createElement('div');
+  d.className='msg '+type;
+  d.textContent=text;
+  chatMessages.appendChild(d);
+  if(scroll) d.scrollIntoView();
+}
+
+function saveMessage(name,text,type){
+  const h=JSON.parse(localStorage.getItem('chat_'+name))||[];
+  h.push({text,type});
+  localStorage.setItem('chat_'+name,JSON.stringify(h));
+}
+
+async function sendMessage(){
+  const text=chatInput.value.trim();
+  if(!text) return;
+
+  if(tokens<=0){
+    openTokenModal();
+    return;
+  }
+
+  addMessage(text,'user');
+  saveMessage(current.name,text,'user');
+  chatInput.value='';
+  stats.sent++;
+
+  const local = localReply(current.name, text);
+  if(local){
+    tokens--;
+    addMessage(local,'bot');
+    saveMessage(current.name,local,'bot');
+    stats.received++;
+    localStorage.setItem('tokens',tokens);
+    localStorage.setItem('stats',JSON.stringify(stats));
+    updateProfile();
+    return;
+  }
+
+  const memory=(JSON.parse(localStorage.getItem('chat_'+current.name))||[])
+    .slice(-10)
+    .map(m=>m.type+': '+m.text)
+    .join('\n');
+
+  const res=await fetch('http://localhost:3000/chat',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ character:current.name, message:text, memory })
+  });
+  const data=await res.json();
+
+  tokens--;
+  addMessage(data.reply,'bot');
+  saveMessage(current.name,data.reply,'bot');
+  stats.received++;
+
+  localStorage.setItem('tokens',tokens);
+  localStorage.setItem('stats',JSON.stringify(stats));
+  updateProfile();
+}
+
+/* ===== SHOP + MODAL ===== */
+function buyTokens(n){
+  tokens+=n;
+  localStorage.setItem('tokens',tokens);
+  updateProfile();
+}
+function openTokenModal(){
+  document.getElementById('tokenModal').classList.remove('hidden');
+}
+function closeTokenModal(){
+  document.getElementById('tokenModal').classList.add('hidden');
+}
+function goToShop(){
+  closeTokenModal();
+  openScreen('profile');
+}
+
+/* ===== PROFILE ===== */
+function updateProfile(){
+  document.getElementById('tokens').textContent=tokens;
+  document.getElementById('statsText').textContent=
+    `Отправлено: ${stats.sent}, Получено: ${stats.received}`;
+}
+
+/* ===== INIT ===== */
+renderCharacters();
+updateProfile();
+</script>
+
+</body>
+</html>
