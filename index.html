@@ -3,413 +3,233 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AniLabs</title>
-
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Anime AI 18+</title>
 
 <style>
 :root{
-  --bg:#070b18;
-  --bg2:#0c1330;
-  --glass:rgba(255,255,255,.08);
-  --border:rgba(255,255,255,.15);
-  --accent:#6ee7ff;
-  --accent2:#a78bfa;
-  --text:#fff;
-  --muted:#aab0d6;
+  --bg:#050505; --bg2:#0b0b0b; --card:#121212; --card2:#1a1a1a;
+  --accent:#8b5cf6; --text:#ffffff; --muted:#9ca3af;
 }
-*{box-sizing:border-box;font-family:system-ui}
-body{
-  margin:0;
-  background:radial-gradient(circle at top,var(--bg2),var(--bg));
-  color:var(--text);
-}
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg));color:var(--text);}
 
-.screen{display:none}
-.screen.active{display:block}
+#loader{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:9999;background:linear-gradient(180deg,var(--bg2),var(--bg));}
+.spinner{width:42px;height:42px;border:4px solid #ffffff15;border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite, pulse 1.6s ease-in-out infinite;}
+@keyframes spin{to{transform:rotate(360deg)}} @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.1);opacity:.7}}
 
-.header{
-  padding:18px;
-  font-size:22px;
-  font-weight:700;
-  background:linear-gradient(90deg,var(--accent),var(--accent2));
-  -webkit-background-clip:text;
-  -webkit-text-fill-color:transparent;
-}
+.header{padding:18px;font-size:22px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border-radius:18px;padding:16px;cursor:pointer;position:relative;overflow:hidden;transition:transform .2s ease, box-shadow .2s ease, background .3s ease;}
+.card img{width:100%;height:120px;object-fit:cover;border-radius:12px;margin-bottom:8px;}
+.card-title{font-weight:600} .card-sub{font-size:13px;color:var(--muted);}
+.card:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 8px 24px rgba(0,0,0,0.5);outline:2px solid var(--accent);outline-offset:-4px;}
+.card:active{transform:scale(.96)}
 
-.back{padding:12px;color:var(--accent)}
+button{cursor:pointer;transition:transform .15s ease, box-shadow .2s ease, opacity .2s ease;}
+button:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(139,92,246,.4);}
+button:active{transform:scale(.95);box-shadow:0 2px 8px rgba(139,92,246,.4);}
 
-.grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:14px;
-  padding:16px;
-}
+.screen{display:none;opacity:0;transform:translateY(10px) scale(.98);transition:all .25s ease;}
+.screen.active{display:block;opacity:1;transform:translateY(0) scale(1);}
 
-.card{
-  background:var(--glass);
-  border:1px solid var(--border);
-  border-radius:20px;
-  padding:16px;
-}
+.back{padding:10px 16px;color:var(--accent);font-weight:600}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#0f0a1f;display:flex;justify-content:space-around;padding:10px 0;}
+.nav-btn{color:var(--muted);font-size:13px}
+.nav-btn.active{color:var(--accent)}
 
-.card-title{font-weight:600}
-.card-sub{font-size:13px;color:var(--muted)}
-
-.chat{padding:16px;padding-bottom:160px}
-
-.msg{
-  max-width:80%;
-  margin-bottom:10px;
-  padding:10px 14px;
-  border-radius:16px;
-  font-size:14px;
-}
-.user{
-  background:linear-gradient(90deg,var(--accent),var(--accent2));
-  color:#000;
-  margin-left:auto;
-}
-.bot{
-  background:var(--glass);
-  border:1px solid var(--border);
-}
-
-.input-box{
-  position:fixed;
-  bottom:64px;
-  left:0;right:0;
-  padding:12px;
-  display:flex;
-  gap:10px;
-  background:#0a0e28;
-}
-.input-box input{
-  flex:1;
-  padding:12px;
-  border-radius:14px;
-  border:none;
-}
-.input-box button{
-  padding:12px 18px;
-  border-radius:14px;
-  border:none;
-  background:linear-gradient(90deg,var(--accent),var(--accent2));
-}
-
-.nav{
-  position:fixed;
-  bottom:0;left:0;right:0;
-  height:64px;
-  background:#0a0e28;
-  display:flex;
-  justify-content:space-around;
-  align-items:center;
-}
-.nav-btn{color:var(--muted)}
-
-.avatar{
-  width:48px;height:48px;
-  border-radius:50%;
-  background-size:cover;
-  margin-bottom:8px;
-}
-
-/* ===== MODAL ===== */
-.modal{
-  position:fixed;
-  inset:0;
-  z-index:999;
-}
-.modal-bg{
-  position:absolute;
-  inset:0;
-  background:rgba(0,0,0,.65);
-  backdrop-filter:blur(6px);
-}
-.modal-card{
-  position:relative;
-  width:90%;
-  max-width:360px;
-  margin:22vh auto;
-  background:#0b0f1f;
-  border-radius:24px;
-  padding:26px 22px;
-  text-align:center;
-  border:1px solid rgba(255,255,255,.12);
-}
-.modal-close{
-  position:absolute;
-  right:16px;
-  top:16px;
-  font-size:18px;
-  color:#aaa;
-  cursor:pointer;
-}
-.modal-icon{font-size:48px;margin-bottom:14px}
-.modal-title{font-size:18px;font-weight:600;margin-bottom:8px}
-.modal-text{font-size:13px;color:#aab0d6;margin-bottom:18px}
-.modal-btn{
-  width:100%;
-  padding:14px;
-  border:none;
-  border-radius:16px;
-  font-size:15px;
-  font-weight:600;
-  background:linear-gradient(90deg,#6ee7ff,#a78bfa);
-}
-.hidden{display:none}
+.chat{padding:16px;max-height:50vh;overflow-y:auto;}
+.message{margin:6px 0;padding:10px;border-radius:12px;max-width:80%;word-break:break-word;transition:all .3s ease;}
+.me{background:#8b5cf6;margin-left:auto;color:white}
+.ai{background:#24194a;opacity:0;transition:opacity .4s ease;color:white}
+.ai.show{opacity:1}
+#chatInputContainer{display:flex;padding:12px;gap:8px;background:var(--card2);}
+#chatInput{flex:1;padding:10px;border-radius:12px;border:none;background:var(--card);color:var(--text);}
+#chatSend,#chatClear,#chatNSFW{padding:10px 14px;border:none;border-radius:12px;background:#8b5cf6;color:white;font-weight:600;cursor:pointer;}
+#chatNSFW{transition:.2s;}
+#chatSend:hover,#chatClear:hover,#chatNSFW:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(139,92,246,.4);}
+#chatSend:active,#chatClear:active,#chatNSFW:active{transform:scale(.95);box-shadow:0 2px 8px rgba(139,92,246,.4);}
 </style>
 </head>
-
 <body>
 
-<!-- ===== TOKEN MODAL ===== -->
-<div id="tokenModal" class="modal hidden">
-  <div class="modal-bg" onclick="closeTokenModal()"></div>
-  <div class="modal-card">
-    <div class="modal-close" onclick="closeTokenModal()">✕</div>
-    <div class="modal-icon">💸</div>
-    <div class="modal-title">Требуется 1 токен</div>
-    <div class="modal-text">
-      Пополните баланс или получите токены за выполнение заданий
-    </div>
-    <button class="modal-btn" onclick="goToShop()">Перейти к покупке</button>
-  </div>
-</div>
+<div id="loader"><div class="spinner"></div></div>
 
-<!-- ===== HOME ===== -->
+<div id="app" style="display:none">
+
 <div class="screen active" id="home">
-  <div class="header">AniLabs</div>
+  <div class="header">Anime AI 18+</div>
   <div class="grid">
     <div class="card" onclick="openScreen('profile')">
       <div class="card-title">👤 Профиль</div>
+      <div class="card-sub">Баланс и настройки</div>
     </div>
     <div class="card" onclick="openScreen('characters')">
       <div class="card-title">🧍 Персонажи</div>
+      <div class="card-sub">Выбор персонажа</div>
+    </div>
+    <div class="card" onclick="openAdmin()">
+      <div class="card-title">🛠 Админ</div>
+      <div class="card-sub">Управление</div>
     </div>
   </div>
 </div>
 
-<!-- ===== PROFILE ===== -->
+<div class="screen" id="characters">
+  <div class="back" onclick="openScreen('home')">← Назад</div>
+  <div class="header">Персонажи</div>
+  <div class="grid" id="charactersGrid"></div>
+</div>
+
+<div class="screen" id="chat">
+  <div class="back" onclick="openScreen('characters')">← Назад</div>
+  <div class="header" id="chatTitle">Чат</div>
+  <div class="chat" id="chatBox"></div>
+  <div id="chatInputContainer">
+    <input id="chatInput" placeholder="Напиши сообщение...">
+    <button id="chatSend">Отправить</button>
+    <button id="chatClear">Очистить чат</button>
+    <button id="chatNSFW">Пошлый режим</button>
+  </div>
+</div>
+
 <div class="screen" id="profile">
   <div class="back" onclick="openScreen('home')">← Назад</div>
   <div class="header">Профиль</div>
   <div class="grid">
     <div class="card">
-      <div class="card-title">🔮 Токены</div>
-      <div class="card-sub" id="tokens">0</div>
-    </div>
-    <div class="card">
-      <div class="card-title">📊 Сообщения</div>
-      <div class="card-sub" id="statsText">—</div>
-    </div>
-    <div class="card" onclick="buyTokens(5)">
-      <div class="card-title">💎 Купить 5 токенов</div>
-      <div class="card-sub">Тест</div>
-    </div>
-    <div class="card" onclick="buyTokens(20)">
-      <div class="card-title">💎 Купить 20 токенов</div>
-      <div class="card-sub">Тест</div>
+      <div class="card-title">Ваш TG ID</div>
+      <div class="card-sub" id="tgId">-</div>
     </div>
   </div>
 </div>
 
-<!-- ===== CHARACTERS ===== -->
-<div class="screen" id="characters">
+<div class="screen" id="admin">
   <div class="back" onclick="openScreen('home')">← Назад</div>
-  <div class="header">Персонажи</div>
-  <div class="grid" id="characterList"></div>
+  <div class="header">Админ панель</div>
+  <div style="padding:16px">
+    <input id="charName" placeholder="Имя персонажа" style="width:100%;padding:12px;border-radius:12px;border:none;margin-bottom:10px">
+    <input id="charDesc" placeholder="Описание" style="width:100%;padding:12px;border-radius:12px;border:none;margin-bottom:10px">
+    <input type="file" id="charAvatar" accept="image/*" style="width:100%;margin-bottom:10px">
+    <button onclick="addCharacter()" style="width:100%;padding:14px;border:none;border-radius:14px;background:#8b5cf6;color:white">Добавить персонажа</button>
+  </div>
 </div>
 
-<!-- ===== CHAT ===== -->
-<div class="screen" id="chat">
-  <div class="back" onclick="openScreen('characters')">← Назад</div>
-  <div class="header" id="chatName"></div>
-  <div class="chat" id="chatMessages"></div>
-  <div class="input-box">
-    <input id="chatInput" placeholder="Сообщение..." />
-    <button onclick="sendMessage()">➤</button>
-  </div>
 </div>
 
 <div class="nav">
-  <div class="nav-btn" onclick="openScreen('home')">🏠</div>
-  <div class="nav-btn" onclick="openScreen('characters')">🧍</div>
-  <div class="nav-btn" onclick="openScreen('profile')">👤</div>
+  <div class="nav-btn active" onclick="openScreen('home')">🏠 Главная</div>
+  <div class="nav-btn" onclick="openScreen('characters')">🧍 Персонажи</div>
+  <div class="nav-btn" onclick="openScreen('profile')">👤 Профиль</div>
 </div>
 
 <script>
-/* ===== CHARACTERS ===== */
-const characters = [
-  { name:'Риас Гремори', avatar:'https://i.imgur.com/6Z8FJ9M.png', style:'ласковая' },
-  { name:'Йор Форджер', avatar:'https://i.imgur.com/8zQ7Z8L.png', style:'спокойная' }
-];
-
-let current = null;
-
-/* ===== TOKENS + DAILY ===== */
-let tokens = Number(localStorage.getItem('tokens'));
-if (isNaN(tokens)) tokens = 5;
-
-const DAY = 86400000;
-const lastDaily = Number(localStorage.getItem('lastDaily')) || 0;
-if (Date.now() - lastDaily > DAY){
-  tokens += 5;
-  localStorage.setItem('lastDaily', Date.now());
-}
-localStorage.setItem('tokens', tokens);
-
-/* ===== STATS ===== */
-let stats = JSON.parse(localStorage.getItem('stats')) || {sent:0,received:0};
-
-/* ===== LOCAL REPLIES ===== */
-function localReply(character, text){
-  const t = text.toLowerCase();
-  const greetings = ['привет','приветик','hello','hi','здравствуй'];
-  const how = ['как дела','как ты','что делаешь','как поживаешь'];
-
-  if(greetings.some(w => t.includes(w))){
-    if(character === 'Риас Гремори')
-      return 'Привет 💖 Я рада тебя видеть. Как настроение?';
-    if(character === 'Йор Форджер')
-      return 'Здравствуйте… рада вас видеть. Как вы себя чувствуете?';
-    return 'Привет!';
-  }
-
-  if(how.some(w => t.includes(w))){
-    if(character === 'Риас Гремори')
-      return 'У меня всё хорошо 💕 А у тебя как дела?';
-    if(character === 'Йор Форджер')
-      return 'У меня всё в порядке… спасибо, что спросили.';
-    return 'Всё хорошо, спасибо!';
-  }
-
-  return null;
+// --- TELEGRAM ---
+function initTelegramUser(){
+  if(window.Telegram && Telegram.WebApp){
+    const u = Telegram.WebApp.initDataUnsafe.user;
+    if(u){localStorage.setItem('tg_id', u.id); document.getElementById('tgId').textContent = u.id;}
+  }else{localStorage.setItem('tg_id', 111111); document.getElementById('tgId').textContent = 111111;}
 }
 
-/* ===== UI ===== */
+// --- NAV ---
 function openScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  updateProfile();
+  document.querySelectorAll('.nav-btn').forEach(n=>{n.classList.remove('active'); if(n.getAttribute('onclick')?.includes(id)) n.classList.add('active');});
 }
 
-function renderCharacters(){
-  characterList.innerHTML='';
-  characters.forEach(c=>{
-    const d=document.createElement('div');
-    d.className='card';
-    d.innerHTML=`
-      <div class="avatar" style="background-image:url(${c.avatar})"></div>
-      <div class="card-title">${c.name}</div>
-      <div class="card-sub">${c.style}</div>
-    `;
-    d.onclick=()=>openChat(c);
-    characterList.appendChild(d);
+// --- ADMIN ---
+const ADMIN_ID=111111;
+function openAdmin(){if(Number(localStorage.getItem('tg_id'))===ADMIN_ID) openScreen('admin'); else alert("Нет доступа");}
+
+// --- CHARACTERS ---
+function loadCharacters(){
+  const grid=document.getElementById('charactersGrid');
+  grid.innerHTML='';
+  const list=JSON.parse(localStorage.getItem('characters')||'[]');
+  list.forEach(c=>{
+    const card=document.createElement('div'); card.className='card';
+    card.innerHTML=`${c.avatar?`<img src="${c.avatar}">`:''}<div class="card-title">${c.name}</div><div class="card-sub">${c.desc}</div>`;
+    card.onclick=()=>openChat(c);
+    grid.appendChild(card);
   });
 }
 
-/* ===== CHAT ===== */
+function addCharacter(){
+  const name=charName.value.trim(); const desc=charDesc.value.trim(); const file=charAvatar.files[0];
+  if(!name||!desc) return alert("Заполни поля");
+  if(file){ const reader=new FileReader(); reader.onload=()=>saveCharacter(name,desc,reader.result); reader.readAsDataURL(file); }
+  else saveCharacter(name,desc,null);
+}
+
+function saveCharacter(name,desc,avatar){
+  const list=JSON.parse(localStorage.getItem('characters')||'[]'); list.push({name,desc,avatar});
+  localStorage.setItem('characters',JSON.stringify(list)); loadCharacters(); alert("Персонаж добавлен");
+}
+
+// --- CHAT ---
+let currentCharacter=null, chatMode=false, chatHistoryNormal=[], chatHistoryNSFW=[];
+function typeMessage(text, cls){
+  const msg=document.createElement('div'); msg.className=`message ${cls}`; chatBox.appendChild(msg);
+  const parts=text.split(/(\*[^*]+\*)/g); let i=0;
+  function typePart(){if(i<parts.length){const part=parts[i]; const span=document.createElement('span');
+    if(part.startsWith('*')&&part.endsWith('*')){span.textContent=part.slice(1,-1);span.style.fontStyle='italic';span.style.opacity='.7';} else span.textContent=part;
+    msg.appendChild(span); i++; setTimeout(typePart,20);} else msg.classList.add('show'); chatBox.scrollTop=chatBox.scrollHeight;}
+  typePart();
+}
+
 function openChat(c){
-  current=c;
-  chatName.textContent=c.name;
-  chatMessages.innerHTML='';
-  (JSON.parse(localStorage.getItem('chat_'+c.name))||[])
-    .forEach(m=>addMessage(m.text,m.type,false));
-  openScreen('chat');
+  currentCharacter=c; chatTitle.textContent=c.name;
+  chatMode=JSON.parse(localStorage.getItem('chatMode_'+c.name)||'false');
+  chatHistoryNormal=JSON.parse(localStorage.getItem('chatHistoryNormal_'+c.name)||'[]');
+  chatHistoryNSFW=JSON.parse(localStorage.getItem('chatHistoryNSFW_'+c.name)||'[]');
+  updateChatDisplay(); updateNSFWButton(); openScreen('chat');
 }
 
-function addMessage(text,type,scroll=true){
-  const d=document.createElement('div');
-  d.className='msg '+type;
-  d.textContent=text;
-  chatMessages.appendChild(d);
-  if(scroll) d.scrollIntoView();
-}
+function updateChatDisplay(){ chatBox.innerHTML=''; const history=chatMode?chatHistoryNSFW:chatHistoryNormal; history.forEach(m=>typeMessage(m.text,m.cls)); }
+function updateNSFWButton(){ document.getElementById('chatNSFW').style.background=chatMode?'#f43f5e':'#8b5cf6'; }
 
-function saveMessage(name,text,type){
-  const h=JSON.parse(localStorage.getItem('chat_'+name))||[];
-  h.push({text,type});
-  localStorage.setItem('chat_'+name,JSON.stringify(h));
-}
+document.getElementById('chatNSFW').onclick=()=>{
+  chatMode=!chatMode; localStorage.setItem('chatMode_'+currentCharacter.name,JSON.stringify(chatMode));
+  updateNSFWButton(); updateChatDisplay();
+};
 
-async function sendMessage(){
-  const text=chatInput.value.trim();
-  if(!text) return;
+document.getElementById('chatSend').onclick=async()=>{
+  const input=document.getElementById('chatInput'); const text=input.value.trim();
+  if(!text||!currentCharacter) return;
+  const targetHistory=chatMode?chatHistoryNSFW:chatHistoryNormal;
+  targetHistory.push({text,cls:'me'}); localStorage.setItem((chatMode?'chatHistoryNSFW_':'chatHistoryNormal_')+currentCharacter.name,JSON.stringify(targetHistory));
+  typeMessage(text,'me'); input.value='';
 
-  if(tokens<=0){
-    openTokenModal();
-    return;
-  }
+  try{
+    // --- GPT4Free запрос ---
+    const res=await fetch('https://nonappropriative-dortha-quantally.ngrok-free.dev/chat',{ // вставь свой ngrok URL
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        character: currentCharacter.name,
+        description: currentCharacter.desc,
+        text: text,
+        nsfw: chatMode
+      })
+    });
+    const data=await res.json();
+    const aiText=data.reply;
+    targetHistory.push({text:aiText,cls:'ai'});
+    localStorage.setItem((chatMode?'chatHistoryNSFW_':'chatHistoryNormal_')+currentCharacter.name,JSON.stringify(targetHistory));
+    typeMessage(aiText,'ai');
+  }catch(err){console.error(err); typeMessage("Ошибка ИИ",'ai');}
+};
 
-  addMessage(text,'user');
-  saveMessage(current.name,text,'user');
-  chatInput.value='';
-  stats.sent++;
+document.getElementById('chatClear').onclick=()=>{
+  if(!currentCharacter) return;
+  if(chatMode){chatHistoryNSFW=[]; localStorage.setItem('chatHistoryNSFW_'+currentCharacter.name,JSON.stringify([]));}
+  else {chatHistoryNormal=[]; localStorage.setItem('chatHistoryNormal_'+currentCharacter.name,JSON.stringify([]));}
+  chatBox.innerHTML='';
+};
 
-  const local = localReply(current.name, text);
-  if(local){
-    tokens--;
-    addMessage(local,'bot');
-    saveMessage(current.name,local,'bot');
-    stats.received++;
-    localStorage.setItem('tokens',tokens);
-    localStorage.setItem('stats',JSON.stringify(stats));
-    updateProfile();
-    return;
-  }
-
-  const memory=(JSON.parse(localStorage.getItem('chat_'+current.name))||[])
-    .slice(-10)
-    .map(m=>m.type+': '+m.text)
-    .join('\n');
-
-  const res=await fetch('http://localhost:3000/chat',{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({ character:current.name, message:text, memory })
-  });
-  const data=await res.json();
-
-  tokens--;
-  addMessage(data.reply,'bot');
-  saveMessage(current.name,data.reply,'bot');
-  stats.received++;
-
-  localStorage.setItem('tokens',tokens);
-  localStorage.setItem('stats',JSON.stringify(stats));
-  updateProfile();
-}
-
-/* ===== SHOP + MODAL ===== */
-function buyTokens(n){
-  tokens+=n;
-  localStorage.setItem('tokens',tokens);
-  updateProfile();
-}
-function openTokenModal(){
-  document.getElementById('tokenModal').classList.remove('hidden');
-}
-function closeTokenModal(){
-  document.getElementById('tokenModal').classList.add('hidden');
-}
-function goToShop(){
-  closeTokenModal();
-  openScreen('profile');
-}
-
-/* ===== PROFILE ===== */
-function updateProfile(){
-  document.getElementById('tokens').textContent=tokens;
-  document.getElementById('statsText').textContent=
-    `Отправлено: ${stats.sent}, Получено: ${stats.received}`;
-}
-
-/* ===== INIT ===== */
-renderCharacters();
-updateProfile();
+// INIT
+setTimeout(()=>{initTelegramUser(); loadCharacters(); loader.style.display='none'; app.style.display='block';},900);
 </script>
-
 </body>
 </html>
